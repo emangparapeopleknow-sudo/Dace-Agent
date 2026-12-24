@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LYZ-DACE-0.1 — AI Tanpa Token &amp; OpenAI-Compatible</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      height: 100%;
+    }
+    .chat-scroll::-webkit-scrollbar { width: 6px; }
+    .chat-scroll::-webkit-scrollbar-track { background: transparent; }
+    .chat-scroll::-webkit-scrollbar-thumb { background-color: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg-enter { animation: fadeSlideUp 0.22s ease-out forwards; }
+    @keyframes dotBounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+    .typing-dot { animation: dotBounce 1.2s infinite ease-in-out; }
+    .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+
+    body.theme-light { background: #f5f7fb; color: #0f172a; }
+    body.theme-dark { background: #0b1120; color: #e2e8f0; }
+    .surface-card { background: #ffffff; border-color: #e2e8f0; }
+    body.theme-dark .surface-card { background: #111827; border-color: #1f2937; }
+    .surface-muted { background: #f1f5f9; border-color: #e2e8f0; color: #0f172a; }
+    body.theme-dark .surface-muted { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+    .text-subtle { color: #64748b; }
+    body.theme-dark .text-subtle { color: #94a3b8; }
+    .bubble-ai { background: #ffffff; color: #0f172a; border: 1px solid #e2e8f0; }
+    body.theme-dark .bubble-ai { background: #1e293b; color: #f1f5f9; border: 1px solid #334155; }
+    .bubble-err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    body.theme-dark .bubble-err { background: #450a0a; color: #fecaca; border: 1px solid #7f1d1d; }
+    .bubble-user { background: linear-gradient(135deg, #4f46e5, #6366f1); color: #ffffff; }
+    .chip-btn { background: #ffffff; border: 1px solid #e2e8f0; color: #334155; }
+    .chip-btn:hover { border-color: #6366f1; color: #4f46e5; background: #eef2ff; }
+    body.theme-dark .chip-btn { background: #1e293b; border-color: #334155; color: #cbd5e1; }
+    body.theme-dark .chip-btn:hover { border-color: #818cf8; color: #c7d2fe; background: #1e1b4b; }
+    .input-shell { background: #ffffff; border: 1px solid #cbd5e1; }
+    .input-shell:focus-within { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16); }
+    body.theme-dark .input-shell { background: #1e293b; border-color: #334155; }
+    body.theme-dark .input-shell:focus-within { border-color: #818cf8; box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.22); }
+    .field-input {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+    }
+    .field-input:focus {
+      outline: none;
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    }
+    body.theme-dark .field-input {
+      background: #0f172a;
+      border-color: #334155;
+      color: #f1f5f9;
+    }
+    body.theme-dark .field-input:focus {
+      border-color: #818cf8;
+      box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.2);
+    }
+    textarea { max-height: 140px; }
+  </style>
+</head>
+<body class="theme-light flex flex-col overflow-hidden antialiased transition-colors duration-200">
+  <!-- Header -->
+  <header class="surface-card border-b px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0 z-10">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div id="brandIconWrap" class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-sm shrink-0">
+        <i data-lucide="sparkles" class="w-5 h-5"></i>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="font-semibold text-sm sm:text-base truncate">LYZ-DACE-0.1</h1>
+          <span id="modeBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 shrink-0">
+            <span id="modeDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <span id="modeText">Token: ∞</span>
+          </span>
+        </div>
+        <p id="modeSub" class="text-[11px] text-subtle truncate">AI lokal gratis · langsung jalan di browser</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <!-- Mode Toggle -->
+      <button id="modeSwitchBtn" type="button" title="Ganti mode: Lokal atau Base URL API"
+        class="surface-muted border rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-xs font-medium hover:opacity-80 transition cursor-pointer">
+        <i id="modeSwitchIcon" data-lucide="plug" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline" id="modeSwitchLabel">Pakai API</span>
+      </button>
+
+      <!-- Settings (Base URL & API Key) -->
+      <button id="settingsBtn" type="button" title="Atur Base URL & API Key"
+        class="surface-muted border rounded-lg px-2 py-1.5 flex items-center gap-1.5 text-xs font-medium hover:opacity-80 transition cursor-pointer"
+        aria-label="Pengaturan Base URL dan API Key">
+        <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+        <span class="hidden md:inline">Base URL</span>
+      </button>
+
+      <!-- Download Chat -->
+      <button id="downloadBtn" type="button" title="Unduh riwayat chat"
+        class="surface-muted border rounded-lg p-1.5 hover:opacity-80 transition cursor-pointer"
+        aria-label="Unduh riwayat chat">
+        <i data-lucide="download" class="w-4 h-4"></i>
+      </button>
+
+      <!-- Theme Toggle -->
+      <button id="themeToggle" type="button" title="Ganti tema"
+        class="surface-muted border rounded-lg p-1.5 hover:opacity-80 transition cursor-pointer"
+        aria-label="Ganti tema terang atau gelap">
+        <i id="themeIcon" data-lucide="moon" class="w-4 h-4"></i>
+      </button>
+
+      <!-- Clear Chat -->
+      <button id="clearBtn" type="button" title="Obrolan baru"
+        class="surface-muted border rounded-lg p-1.5 hover:opacity-80 transition cursor-pointer"
+        aria-label="Obrolan baru">
+        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Chat Area -->
+  <main id="chatContainer" class="flex-1 overflow-y-auto chat-scroll px-3 sm:px-5 py-5">
+    <div id="messagesWrap" class="max-w-3xl mx-auto flex flex-col gap-4"></div>
+  </main>
+
+  <!-- Input Area -->
+  <footer class="surface-card border-t px-3 sm:px-5 py-3 shrink-0">
+    <div class="max-w-3xl mx-auto">
+      <form id="chatForm" class="input-shell rounded-2xl px-3 py-2 flex items-end gap-2 transition-shadow">
+        <textarea
+          id="msgInput"
+          rows="1"
+          placeholder="Tulis pesan... (contoh: Halo! / Hitung 25 * 4)"
+          class="flex-1 bg-transparent resize-none outline-none text-sm leading-6 py-1 placeholder:text-slate-400"
+        ></textarea>
+        <button
+          id="sendBtn"
+          type="submit"
+          class="w-9 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed text-white flex items-center justify-center shrink-0 transition cursor-pointer"
+          aria-label="Kirim pesan"
+        >
+          <i data-lucide="send" class="w-4 h-4"></i>
+        </button>
+      </form>
+      <div class="flex items-center justify-between gap-2 mt-1.5 px-1">
+        <p id="footerNote" class="text-[11px] text-subtle truncate">
+          Mode Tanpa Token aktif — tidak butuh API key atau kuota.
+        </p>
+        <span id="nameBadge" class="text-[11px] text-subtle hidden shrink-0"></span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Settings Modal: Base URL & API Key -->
+  <div id="settingsModal" class="fixed inset-0 bg-slate-950/55 backdrop-blur-[1px] hidden items-center justify-center p-4 z-50">
+    <div class="surface-card border rounded-2xl shadow-2xl max-w-lg w-full p-5 max-h-[90vh] overflow-y-auto chat-scroll msg-enter">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="font-semibold text-base">Pengaturan AI &amp; Base URL</h2>
+          <p class="text-xs text-subtle">Pilih mode tanpa token atau sambungkan ke API OpenAI-compatible.</p>
+        </div>
+        <button id="closeSettingsBtn" type="button" class="text-subtle hover:opacity-80 p-1 cursor-pointer" aria-label="Tutup">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Mode Cards -->
+      <div class="grid grid-cols-2 gap-2 mb-4">
+        <button id="selectLocalBtn" type="button"
+          class="rounded-xl border p-3 text-left transition cursor-pointer">
+          <div class="flex items-center gap-1.5 font-semibold text-xs mb-0.5">
+            <i data-lucide="cpu" class="w-3.5 h-3.5 text-emerald-500"></i>
+            Tanpa Token
+          </div>
+          <p class="text-[11px] text-subtle">AI lokal di browser, gratis &amp; instan.</p>
+        </button>
+        <button id="selectApiBtn" type="button"
+          class="rounded-xl border p-3 text-left transition cursor-pointer">
+          <div class="flex items-center gap-1.5 font-semibold text-xs mb-0.5">
+            <i data-lucide="plug" class="w-3.5 h-3.5 text-indigo-500"></i>
+            Base URL / API
+          </div>
+          <p class="text-[11px] text-subtle">Sambung ke endpoint AI eksternal.</p>
+        </button>
+      </div>
+
+      <!-- API Fields -->
+      <div id="apiFieldsWrap" class="space-y-3 mb-4">
+        <div>
+          <label class="block text-xs font-medium mb-1">Preset Cepat Base URL</label>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-url-preset="lyzdace" class="chip-btn rounded-lg px-2 py-1 text-[11px] font-medium cursor-pointer">LYZ-DACE</button>
+            <button type="button" data-url-preset="openai" class="chip-btn rounded-lg px-2 py-1 text-[11px] cursor-pointer">OpenAI</button>
+            <button type="button" data-url-preset="openrouter" class="chip-btn rounded-lg px-2 py-1 text-[11px] cursor-pointer">OpenRouter</button>
+            <button type="button" data-url-preset="groq" class="chip-btn rounded-lg px-2 py-1 text-[11px] cursor-pointer">Groq</button>
+            <button type="button" data-url-preset="gemini" class="chip-btn rounded-lg px-2 py-1 text-[11px] cursor-pointer">Gemini</button>
+            <button type="button" data-url-preset="ollama" class="chip-btn rounded-lg px-2 py-1 text-[11px] cursor-pointer">Ollama / Termux</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="baseUrlInput" class="block text-xs font-medium mb-1">Base URL</label>
+          <input id="baseUrlInput" type="url" placeholder="https://api.openai.com/v1"
+            class="field-input w-full rounded-xl px-3 py-2 text-xs sm:text-sm font-mono" />
+          <p class="text-[10px] text-subtle mt-1">Otomatis memanggil <code>/chat/completions</code> di belakang Base URL.</p>
+        </div>
+
+        <div>
+          <label for="apiKeyInput" class="block text-xs font-medium mb-1">API Key <span class="text-subtle font-normal">(opsional untuk server tanpa key)</span></label>
+          <div class="relative">
+            <input id="apiKeyInput" type="password" placeholder="sk-..."
+              class="field-input w-full rounded-xl px-3 py-2 pr-9 text-xs sm:text-sm font-mono" />
+            <button id="toggleKeyVisBtn" type="button" title="Tampilkan/sembunyikan API key"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-subtle hover:opacity-80 cursor-pointer">
+              <i id="toggleKeyIcon" data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p class="text-[10px] text-subtle mt-1">Disimpan hanya di browser perangkatmu (localStorage).</p>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="modelInput" class="block text-xs font-medium">Nama Model</label>
+            <button id="fetchModelsBtn" type="button" class="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
+              Ambil daftar model
+            </button>
+          </div>
+          <input id="modelInput" type="text" list="modelSuggestions" placeholder="contoh: gpt-4o-mini / llama3.2:1b"
+            class="field-input w-full rounded-xl px-3 py-2 text-xs sm:text-sm font-mono" />
+          <datalist id="modelSuggestions"></datalist>
+        </div>
+
+        <div id="testResultBox" class="hidden rounded-xl px-3 py-2 text-xs border"></div>
+      </div>
+
+      <!-- Info Sambung ke Hermes / Client Lain -->
+      <div class="rounded-xl border border-indigo-500/25 bg-indigo-500/5 p-3 mb-4">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <div class="flex items-center gap-1.5 text-xs font-semibold">
+            <i data-lucide="share-2" class="w-3.5 h-3.5 text-indigo-500"></i>
+            Sambung ke Hermes / Client Lain
+          </div>
+          <button id="copyHermesBtn" type="button" class="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
+            Salin config
+          </button>
+        </div>
+        <div class="text-[11px] text-subtle space-y-0.5 font-mono">
+          <div>Base URL : <span id="hermesUrlSpan" class="text-slate-900 dark:text-slate-100">https://nama-site.netlify.app/v1</span></div>
+          <div>Model    : <span class="text-slate-900 dark:text-slate-100">LYZ-DACE-0.1</span></div>
+          <div>API Key  : <span class="text-slate-900 dark:text-slate-100">(sesuai env API_KEY di Netlify)</span></div>
+          <div>Token    : <span class="text-emerald-600 dark:text-emerald-400 font-semibold">∞ (Tanpa Batas)</span></div>
+        </div>
+      </div>
+
+      <!-- Gaya / System Prompt -->
+      <div class="mb-4">
+        <div class="flex items-center justify-between mb-1">
+          <label for="systemPromptInput" class="block text-xs font-medium">Gaya Bicara / System Prompt</label>
+          <div class="flex gap-1">
+            <button type="button" data-persona-preset="ramah" class="chip-btn rounded px-2 py-0.5 text-[10px] cursor-pointer">Ramah</button>
+            <button type="button" data-persona-preset="santai" class="chip-btn rounded px-2 py-0.5 text-[10px] cursor-pointer">Santai</button>
+            <button type="button" data-persona-preset="singkat" class="chip-btn rounded px-2 py-0.5 text-[10px] cursor-pointer">Singkat</button>
+          </div>
+        </div>
+        <textarea id="systemPromptInput" rows="2"
+          class="field-input w-full rounded-xl px-3 py-2 text-xs sm:text-sm resize-none"></textarea>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+        <button id="testConnBtn" type="button"
+          class="surface-muted border rounded-lg px-3 py-2 text-xs font-medium hover:opacity-80 cursor-pointer">
+          Tes Koneksi
+        </button>
+        <div class="flex gap-2">
+          <button id="cancelSettingsBtn" type="button"
+            class="surface-muted border rounded-lg px-3 py-2 text-xs font-medium hover:opacity-80 cursor-pointer">
+            Batal
+          </button>
+          <button id="saveSettingsBtn" type="button"
+            class="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-xs font-medium cursor-pointer">
+            Simpan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clear Confirm Modal -->
+  <div id="confirmModal" class="fixed inset-0 bg-slate-950/50 backdrop-blur-[1px] hidden items-center justify-center p-4 z-50">
+    <div class="surface-card border rounded-2xl shadow-xl max-w-sm w-full p-5 msg-enter">
+      <h2 class="font-semibold text-base mb-1">Mulai obrolan baru?</h2>
+      <p class="text-sm text-subtle mb-4">Riwayat pesan saat ini akan dibersihkan. Pengaturan Base URL tetap tersimpan.</p>
+      <div class="flex justify-end gap-2">
+        <button id="cancelClearBtn" type="button"
+          class="surface-muted border rounded-lg px-3.5 py-2 text-xs font-medium cursor-pointer">Batal</button>
+        <button id="confirmClearBtn" type="button"
+          class="bg-rose-600 hover:bg-rose-700 text-white rounded-lg px-3.5 py-2 text-xs font-medium cursor-pointer">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'lyz_dace_0_1_v1';
+
+      const URL_PRESETS = {
+        lyzdace: { baseUrl: (location.protocol.startsWith('http') ? location.origin + '/v1' : 'https://nama-site.netlify.app/v1'), model: 'LYZ-DACE-0.1' },
+        openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+        openrouter: { baseUrl: 'https://openrouter.ai/api/v1', model: 'meta-llama/llama-3.2-3b-instruct:free' },
+        groq: { baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.1-8b-instant' },
+        gemini: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.0-flash' },
+        ollama: { baseUrl: 'https://nama-tunnel.trycloudflare.com/v1', model: 'qwen2.5:0.5b' }
+      };
+
+      const PERSONA_PRESETS = {
+        ramah: 'Kamu adalah LYZ-DACE-0.1, asisten yang ramah dan jelas. Jawab dalam Bahasa Indonesia yang mudah dipahami.',
+        santai: 'Kamu adalah LYZ-DACE-0.1, teman ngobrol santai dalam Bahasa Indonesia kasual dan akrab.',
+        singkat: 'Kamu adalah LYZ-DACE-0.1. Jawab dalam Bahasa Indonesia secara sangat singkat, padat, dan langsung ke inti.'
+      };
+
+      const defaultState = {
+        mode: 'local', // 'local' | 'api'
+        baseUrl: '',
+        apiKey: '',
+        model: 'LYZ-DACE-0.1',
+        persona: 'ramah',
+        systemPrompt: PERSONA_PRESETS.ramah,
+        userName: '',
+        theme: 'light',
+        messages: []
+      };
+
+      let state = loadState();
+      let draftMode = state.mode;
+      let isBusy = false;
+      let typingTimer = null;
+
+      // DOM refs
+      const brandIconWrap = document.getElementById('brandIconWrap');
+      const modeBadge = document.getElementById('modeBadge');
+      const modeDot = document.getElementById('modeDot');
+      const modeText = document.getElementById('modeText');
+      const modeSub = document.getElementById('modeSub');
+      const modeSwitchBtn = document.getElementById('modeSwitchBtn');
+      const modeSwitchIcon = document.getElementById('modeSwitchIcon');
+      const modeSwitchLabel = document.getElementById('modeSwitchLabel');
+      const settingsBtn = document.getElementById('settingsBtn');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const themeToggle = document.getElementById('themeToggle');
+      const themeIcon = document.getElementById('themeIcon');
+      const clearBtn = document.getElementById('clearBtn');
+      const chatContainer = document.getElementById('chatContainer');
+      const messagesWrap = document.getElementById('messagesWrap');
+      const chatForm = document.getElementById('chatForm');
+      const msgInput = document.getElementById('msgInput');
+      const sendBtn = document.getElementById('sendBtn');
+      const footerNote = document.getElementById('footerNote');
+      const nameBadge = document.getElementById('nameBadge');
+
+      // Modal refs
+      const settingsModal = document.getElementById('settingsModal');
+      const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+      const cancelSettingsBtn = document.getElementById('cancelSettingsBtn');
+      const copyHermesBtn = document.getElementById('copyHermesBtn');
+      const hermesUrlSpan = document.getElementById('hermesUrlSpan');
+      if (hermesUrlSpan && location.protocol.startsWith('http')) hermesUrlSpan.textContent = location.origin + '/v1';
+      const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+      const selectLocalBtn = document.getElementById('selectLocalBtn');
+      const selectApiBtn = document.getElementById('selectApiBtn');
+      const apiFieldsWrap = document.getElementById('apiFieldsWrap');
+      const baseUrlInput = document.getElementById('baseUrlInput');
+      const apiKeyInput = document.getElementById('apiKeyInput');
+      const toggleKeyVisBtn = document.getElementById('toggleKeyVisBtn');
+      const toggleKeyIcon = document.getElementById('toggleKeyIcon');
+      const modelInput = document.getElementById('modelInput');
+      const modelSuggestions = document.getElementById('modelSuggestions');
+      const fetchModelsBtn = document.getElementById('fetchModelsBtn');
+      const systemPromptInput = document.getElementById('systemPromptInput');
+      const testConnBtn = document.getElementById('testConnBtn');
+      const testResultBox = document.getElementById('testResultBox');
+
+      const confirmModal = document.getElementById('confirmModal');
+      const cancelClearBtn = document.getElementById('cancelClearBtn');
+      const confirmClearBtn = document.getElementById('confirmClearBtn');
+      const toast = document.getElementById('toast');
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { ...defaultState };
+          const p = JSON.parse(raw);
+          return {
+            mode: p.mode === 'api' ? 'api' : 'local',
+            baseUrl: typeof p.baseUrl === 'string' ? p.baseUrl : '',
+            apiKey: typeof p.apiKey === 'string' ? p.apiKey : '',
+            model: typeof p.model === 'string' && p.model ? p.model : 'LYZ-DACE-0.1',
+            persona: ['ramah', 'santai', 'singkat'].includes(p.persona) ? p.persona : 'ramah',
+            systemPrompt: typeof p.systemPrompt === 'string' && p.systemPrompt ? p.systemPrompt : PERSONA_PRESETS.ramah,
+            userName: typeof p.userName === 'string' ? p.userName : '',
+            theme: p.theme === 'dark' ? 'dark' : 'light',
+            messages: Array.isArray(p.messages) ? p.messages.slice(-100) : []
+          };
+        } catch {
+          return { ...defaultState };
+        }
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      }
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.remove('opacity-0');
+        toast.classList.add('opacity-100');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => {
+          toast.classList.remove('opacity-100');
+          toast.classList.add('opacity-0');
+        }, 1900);
+      }
+
+      function escapeHtml(s) {
+        return String(s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatText(text) {
+        let safe = escapeHtml(text);
+        safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        safe = safe.replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-slate-500/15 font-mono text-[12px]">$1</code>');
+        return safe.replace(/\n/g, '<br>');
+      }
+
+      function formatTime(iso) {
+        try { return new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }); }
+        catch { return ''; }
+      }
+
+      function applyTheme() {
+        const isDark = state.theme === 'dark';
+        document.body.classList.toggle('theme-dark', isDark);
+        document.body.classList.toggle('theme-light', !isDark);
+        document.documentElement.classList.toggle('dark', isDark);
+        themeIcon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function updateModeUI() {
+        const isApi = state.mode === 'api';
+        if (isApi) {
+          brandIconWrap.className = 'w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-sm shrink-0';
+          modeBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 shrink-0';
+          modeDot.className = 'w-1.5 h-1.5 rounded-full bg-indigo-500';
+          modeText.textContent = 'API Mode';
+          const shortHost = state.baseUrl ? state.baseUrl.replace(/^https?:\/\//, '').split('/')[0] : 'Belum diatur';
+          modeSub.textContent = `${shortHost} · ${state.model || 'model?'}`;
+          modeSwitchIcon.setAttribute('data-lucide', 'cpu');
+          modeSwitchLabel.textContent = 'Tanpa Token';
+          footerNote.textContent = state.baseUrl
+            ? `Mode API aktif → ${shortHost} (${state.model})`
+            : 'Mode API aktif — klik Base URL untuk mengisi endpoint.';
+        } else {
+          brandIconWrap.className = 'w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-sm shrink-0';
+          modeBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 shrink-0';
+          modeDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+          modeText.textContent = 'Token: ∞';
+          modeSub.textContent = 'Netlify ready · kuota token ∞';
+          modeSwitchIcon.setAttribute('data-lucide', 'plug');
+          modeSwitchLabel.textContent = 'Pakai API';
+          footerNote.textContent = 'Mode Tanpa Token aktif — tidak butuh API key atau kuota.';
+        }
+
+        if (state.userName && !isApi) {
+          nameBadge.textContent = 'Halo, ' + state.userName;
+          nameBadge.classList.remove('hidden');
+        } else {
+          nameBadge.classList.add('hidden');
+        }
+
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function updateModalModeUI() {
+        const isApi = draftMode === 'api';
+        selectLocalBtn.className = isApi
+          ? 'rounded-xl border border-slate-200 dark:border-slate-700 p-3 text-left transition cursor-pointer opacity-70 hover:opacity-100'
+          : 'rounded-xl border-2 border-emerald-500 bg-emerald-500/10 p-3 text-left transition cursor-pointer';
+        selectApiBtn.className = isApi
+          ? 'rounded-xl border-2 border-indigo-500 bg-indigo-500/10 p-3 text-left transition cursor-pointer'
+          : 'rounded-xl border border-slate-200 dark:border-slate-700 p-3 text-left transition cursor-pointer opacity-70 hover:opacity-100';
+        apiFieldsWrap.classList.toggle('hidden', !isApi);
+        testConnBtn.classList.toggle('hidden', !isApi);
+      }
+
+      function copyText(t) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(t).then(() => showToast('Disalin!')).catch(() => fallbackCopy(t));
+        } else fallbackCopy(t);
+      }
+
+      function fallbackCopy(t) {
+        const ta = document.createElement('textarea');
+        ta.value = t;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('Disalin!'); } catch {}
+        document.body.removeChild(ta);
+      }
+
+      function render() {
+        if (state.messages.length === 0 && !isBusy) {
+          const isApi = state.mode === 'api';
+          const prompts = isApi
+            ? [
+                'Halo! Perkenalkan dirimu secara singkat.',
+                'Berikan 3 ide konten kreatif yang menarik.',
+                'Jelaskan cara kerja API chat completion.',
+                'Buatkan pantun singkat tentang belajar.'
+              ]
+            : [
+                'Halo! Siapa kamu?',
+                'Hitung 125 * 8',
+                'Jam & tanggal sekarang',
+                'Ceritakan lelucon lucu',
+                'Buatkan pantun singkat',
+                'Lempar dadu'
+              ];
+
+          messagesWrap.innerHTML = `
+            <div class="flex flex-col items-center text-center pt-6 sm:pt-10 pb-4 msg-enter">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br ${isApi ? 'from-indigo-500 to-violet-600' : 'from-emerald-500 to-teal-600'} flex items-center justify-center text-white shadow-md mb-4">
+                <i data-lucide="${isApi ? 'plug' : 'sparkles'}" class="w-7 h-7"></i>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-bold tracking-tight mb-1.5">
+                ${isApi ? 'LYZ-DACE-0.1 — Mode API' : 'LYZ-DACE-0.1 — Tanpa Token'}
+              </h2>
+              <p class="text-sm text-subtle max-w-md mb-6">
+                ${isApi
+                  ? 'Terhubung ke endpoint Base URL pilihanmu. Pastikan Base URL dan model sudah benar di tombol <strong>Base URL</strong>.'
+                  : 'Langsung mengobrol gratis tanpa API key atau kuota! Kamu juga bisa beralih ke <strong>Base URL / API Key</strong> kapan saja dari pojok kanan atas.'}
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-lg text-left">
+                ${prompts.map(p => `
+                  <button type="button" data-prompt="${escapeHtml(p)}"
+                    class="chip-btn rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium transition cursor-pointer">
+                    ${escapeHtml(p)}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+          messagesWrap.querySelectorAll('[data-prompt]').forEach(b => {
+            b.addEventListener('click', () => sendMessage(b.getAttribute('data-prompt')));
+          });
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
+
+        const html = state.messages.map((m, idx) => {
+          if (m.role === 'user') {
+            return `
+              <div class="flex justify-end msg-enter">
+                <div class="max-w-[85%] sm:max-w-[75%] flex flex-col items-end gap-1">
+                  <div class="bubble-user rounded-2xl rounded-br-sm px-4 py-2.5 text-sm leading-relaxed shadow-sm break-words">
+                    ${formatText(m.text)}
+                  </div>
+                  <span class="text-[10px] text-subtle px-1">${formatTime(m.time)}</span>
+                </div>
+              </div>
+            `;
+          }
+          const isErr = Boolean(m.error);
+          return `
+            <div class="flex items-start gap-2.5 msg-enter">
+              <div class="w-7 h-7 rounded-lg ${isErr ? 'bg-rose-600' : (m.source === 'api' ? 'bg-gradient-to-br from-indigo-500 to-violet-600' : 'bg-gradient-to-br from-emerald-500 to-teal-600')} flex items-center justify-center text-white shrink-0 mt-0.5 shadow-sm">
+                <i data-lucide="${isErr ? 'alert-triangle' : 'sparkles'}" class="w-3.5 h-3.5"></i>
+              </div>
+              <div class="max-w-[85%] sm:max-w-[78%] flex flex-col items-start gap-1">
+                <div class="${isErr ? 'bubble-err' : 'bubble-ai'} rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm leading-relaxed shadow-sm break-words">
+                  ${formatText(m.text)}
+                </div>
+                <div class="flex items-center gap-2 px-1">
+                  <span class="text-[10px] text-subtle">${formatTime(m.time)}${m.source === 'api' && !isErr ? ' · API' : (!isErr ? ' · Lokal' : '')}</span>
+                  <button type="button" data-copy-idx="${idx}"
+                    class="text-[10px] text-subtle hover:text-indigo-500 inline-flex items-center gap-1 cursor-pointer">
+                    <i data-lucide="copy" class="w-3 h-3"></i> Salin
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const typing = isBusy ? `
+          <div class="flex items-start gap-2.5 msg-enter">
+            <div class="w-7 h-7 rounded-lg bg-gradient-to-br ${state.mode === 'api' ? 'from-indigo-500 to-violet-600' : 'from-emerald-500 to-teal-600'} flex items-center justify-center text-white shrink-0 mt-0.5 shadow-sm">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            </div>
+            <div class="bubble-ai rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full ${state.mode === 'api' ? 'bg-indigo-500' : 'bg-emerald-500'} typing-dot"></span>
+              <span class="w-2 h-2 rounded-full ${state.mode === 'api' ? 'bg-indigo-500' : 'bg-emerald-500'} typing-dot"></span>
+              <span class="w-2 h-2 rounded-full ${state.mode === 'api' ? 'bg-indigo-500' : 'bg-emerald-500'} typing-dot"></span>
+            </div>
+          </div>
+        ` : '';
+
+        messagesWrap.innerHTML = html + typing;
+        messagesWrap.querySelectorAll('[data-copy-idx]').forEach(b => {
+          b.addEventListener('click', () => {
+            const idx = Number(b.getAttribute('data-copy-idx'));
+            if (state.messages[idx]) copyText(state.messages[idx].text);
+          });
+        });
+        if (window.lucide) lucide.createIcons();
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+      }
+
+      // ---- Built-in Token-Free Local AI ----
+      function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+      function styleReply(ramah, santai, singkat) {
+        if (state.persona === 'santai') return santai;
+        if (state.persona === 'singkat') return singkat;
+        return ramah;
+      }
+
+      function safeMathEval(expr) {
+        let clean = expr
+          .replace(/×|x(?=\s*\d|\s*\()/gi, '*')
+          .replace(/÷|:/g, '/')
+          .replace(/,/g, '.')
+          .replace(/\s+/g, '');
+        const match = clean.match(/(\(?-?\d+(?:\.\d+)?\)?(?:[+\-*/^]\(?-?\d+(?:\.\d+)?\)?)+)/);
+        if (!match) return null;
+        const rawExpr = match[1];
+        if (!/^[0-9+\-*/().^]+$/.test(rawExpr)) return null;
+        try {
+          const jsExpr = rawExpr.replace(/\^/g, '**');
+          const tokens = jsExpr.match(/(\d+(?:\.\d+)?|\*\*|[+\-*/()])/g);
+          if (!tokens) return null;
+          const output = [];
+          const ops = [];
+          const prec = { '+': 1, '-': 1, '*': 2, '/': 2, '**': 3 };
+          const rightAssoc = { '**': true };
+          for (let i = 0; i < tokens.length; i++) {
+            const t = tokens[i];
+            if (/^\d/.test(t)) output.push(parseFloat(t));
+            else if (t === '(') ops.push(t);
+            else if (t === ')') {
+              while (ops.length && ops[ops.length - 1] !== '(') output.push(ops.pop());
+              if (!ops.length) return null;
+              ops.pop();
+            } else if (t in prec) {
+              const prev = tokens[i - 1];
+              if (t === '-' && (i === 0 || prev === '(' || prev in prec)) output.push(0);
+              while (ops.length && ops[ops.length - 1] in prec &&
+                ((rightAssoc[t] && prec[ops[ops.length - 1]] > prec[t]) ||
+                 (!rightAssoc[t] && prec[ops[ops.length - 1]] >= prec[t]))) {
+                output.push(ops.pop());
+              }
+              ops.push(t);
+            }
+          }
+          while (ops.length) {
+            const op = ops.pop();
+            if (op === '(') return null;
+            output.push(op);
+          }
+          const stack = [];
+          for (const item of output) {
+            if (typeof item === 'number') stack.push(item);
+            else {
+              if (stack.length < 2) return null;
+              const b = stack.pop();
+              const a = stack.pop();
+              if (item === '+') stack.push(a + b);
+              else if (item === '-') stack.push(a - b);
+              else if (item === '*') stack.push(a * b);
+              else if (item === '/') {
+                if (b === 0) return { expr: rawExpr, error: 'tidak bisa dibagi nol' };
+                stack.push(a / b);
+              } else if (item === '**') stack.push(Math.pow(a, b));
+            }
+          }
+          if (stack.length !== 1 || !Number.isFinite(stack[0])) return null;
+          const rounded = Number.isInteger(stack[0])
+            ? stack[0].toLocaleString('id-ID')
+            : Number(stack[0].toFixed(4)).toLocaleString('id-ID');
+          return { expr: rawExpr, result: rounded };
+        } catch {
+          return null;
+        }
+      }
+
+      function localReply(userText) {
+        const text = userText.trim();
+        const lower = text.toLowerCase();
+        const nameTag = state.userName ? ` ${state.userName}` : '';
+
+        const nameMatch = text.match(/(?:nama(?:ku| saya)|panggil aku|kenalin,? aku)\s+(?:adalah\s+)?([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s'-]{1,24})/i);
+        if (nameMatch) {
+          const cleanName = nameMatch[1].trim().replace(/[.,!?]+$/, '');
+          if (cleanName && !['siapa', 'apa', 'kamu', 'ai'].includes(cleanName.toLowerCase())) {
+            state.userName = cleanName.split(/\s+/)[0];
+            saveState();
+            updateModeUI();
+            return styleReply(
+              `Salam kenal, **${state.userName}**! Aku mengingat namamu selama obrolan ini.`,
+              `Sip, salam kenal **${state.userName}**! Udah kucatat.`,
+              `Salam kenal, **${state.userName}**.`
+            );
+          }
+        }
+
+        if (/(siapa nama(?:ku| saya)|kamu ingat nama(?:ku| saya))/.test(lower)) {
+          return state.userName
+            ? styleReply(`Namamu **${state.userName}**.`, `Inget dong, **${state.userName}**!`, `**${state.userName}**.`)
+            : styleReply('Belum tahu namamu. Ketik **"Namaku [nama]"** supaya kuingat.', 'Kenalan dulu yuk, ketik "Namaku ...".', 'Belum tahu.');
+        }
+
+        if (/(hitung|berapa|hasil|\d\s*[+\-*/×÷^]\s*\d)/.test(lower)) {
+          const m = safeMathEval(text);
+          if (m) {
+            return m.error
+              ? `Perhitungan \`${m.expr}\` ${m.error}.`
+              : styleReply(`Hasil \`${m.expr}\` = **${m.result}**.`, `\`${m.expr}\` itu **${m.result}**!`, `**${m.result}**`);
+          }
+        }
+
+        const choiceMatch = text.match(/(?:pilih|pilihin)(?: antara| dong)?\s+(.+?)\s+(?:atau|vs)\s+(.+?)[\?!.]*$/i);
+        if (choiceMatch) {
+          const chosen = Math.random() < 0.5 ? choiceMatch[1].trim() : choiceMatch[2].trim();
+          return styleReply(`Aku memilih **${chosen}**!`, `Gas **${chosen}** aja!`, `Pilih: **${chosen}**.`);
+        }
+
+        if (/(dadu)/.test(lower)) return `Dadu berhenti di angka **${Math.floor(Math.random() * 6) + 1}**!`;
+        if (/(koin)/.test(lower)) return `Hasil koin: **${Math.random() < 0.5 ? 'Gambar' : 'Angka'}**!`;
+
+        if (/(jam berapa|pukul berapa|tanggal berapa|hari apa|hari ini)/.test(lower)) {
+          const now = new Date();
+          return `Sekarang **${now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}**, pukul **${now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}**.`;
+        }
+
+        if (/(siapa kamu|namamu siapa|kamu siapa|bisa apa)/.test(lower)) {
+          return styleReply(
+            `Aku **LYZ-DACE-0.1 (Mode Tanpa Token)** — berjalan langsung di browser tanpa API key atau kuota.\n\nKemampuan lokal:\n• Mengobrol & mengingat namamu\n• Berhitung otomatis (\`125 * 8\`)\n• Cek jam & tanggal\n• Lelucon, pantun, fakta unik, motivasi\n• Lempar dadu/koin & pilih acak ("pilih A atau B")\n\nMau jawaban dari model AI lebih pintar? Klik **Base URL** di kanan atas!`,
+            `Aku **LYZ-DACE-0.1**, AI lokal tanpa token! Bisa ngitung, ngelawak, bikin pantun, lempar dadu/koin, dan milihin pilihan bingungmu. Mau naik level? Sambungin aja ke API di menu **Base URL**.`,
+            `**LYZ-DACE-0.1** (lokal tanpa token): hitung, waktu, lelucon, pantun, dadu, pilih acak.`
+          );
+        }
+
+        if (/^(halo|hai|hello|hi|hey|p|assalamualaikum|permisi|pagi|siang|sore|malam)\b/.test(lower)) {
+          return styleReply(
+            `Halo${nameTag}! Ada yang bisa kubantu hari ini?`,
+            `Hai${nameTag}! Lagi pengin bahas apa nih?`,
+            `Halo${nameTag}!`
+          );
+        }
+
+        if (/(apa kabar|gimana kabar)/.test(lower)) {
+          return styleReply(`Kabarku baik${nameTag}! Kamu bagaimana?`, `Mantap nih${nameTag}, kamu gimana?`, `Baik${nameTag}.`);
+        }
+
+        if (/(lelucon|joke|ngelawak|receh|lucu)/.test(lower)) {
+          return pick([
+            'Kenapa buku matematika selalu sedih? Karena dia punya terlalu banyak masalah.',
+            'Apa bedanya semut sama orang? Orang bisa kesemutan, semut nggak bisa keorangan.',
+            'Pintu apa yang didorong 10 orang pun nggak kebuka? Pintu yang ada tulisannya **Tarik**.'
+          ]);
+        }
+
+        if (/(pantun)/.test(lower)) {
+          return pick([
+            'Pergi ke pasar membeli pepaya,\nJangan lupa membeli mangga.\nWalau tugas kadang terasa berat juga,\nIstirahat sebentar lalu lanjutkan segera.',
+            'Pagi cerah minum teh hangat,\nDuduk santai di dekat jendela.\nKalau pikiran mulai penat,\nNgobrol dulu supaya ceria.'
+          ]);
+        }
+
+        if (/(fakta|fun fact)/.test(lower)) {
+          return pick([
+            'Gurita memiliki **tiga jantung**: dua memompa darah ke insang dan satu ke seluruh tubuh.',
+            'Madu asli hampir tidak pernah basi karena kadar airnya sangat rendah.',
+            'Sehari di Planet Venus lebih lama daripada satu tahunnya di Venus.'
+          ]);
+        }
+
+        if (/(motivasi|quote|semangat)/.test(lower)) {
+          return pick([
+            'Langkah kecil yang konsisten lebih kuat daripada rencana besar yang ditunda terus.',
+            'Tidak perlu sempurna hari ini; cukup lebih baik sedikit dari kemarin.'
+          ]);
+        }
+
+        if (/(makasih|terima kasih|thanks|thx)/.test(lower)) {
+          return styleReply(`Sama-sama${nameTag}!`, `Santai aja${nameTag}!`, `Sama-sama.`);
+        }
+
+        if (/(dadah|bye|sampai jumpa|pamit)/.test(lower)) {
+          return styleReply(`Sampai jumpa${nameTag}!`, `Dadah${nameTag}!`, `Sampai jumpa.`);
+        }
+
+        const snippet = text.length > 44 ? text.slice(0, 44).trim() + '...' : text;
+        return styleReply(
+          `Aku menangkap pesanmu soal "${snippet}". Karena sedang di **Mode Tanpa Token**, kemampuanku terbatas pada aturan lokal. Kamu tetap bisa coba \`hitung 15 * 4\`, \`pantun\`, \`lelucon\`, atau \`lempar dadu\`—atau klik **Base URL** untuk menghubungkan ke API AI eksternal.`,
+          `Soal "${snippet}", otak lokalku belum nyampe nih. Coba perintah simpel kayak \`lelucon\`, \`fakta\`, \`dadu\`, atau sambungin ke endpoint API di **Base URL**.`,
+          `Belum paham "${snippet}". Coba: hitung, jam, pantun, lelucon, dadu, atau pakai API.`
+        );
+      }
+
+      // ---- OpenAI-compatible Base URL Call ----
+      function normalizeEndpoint(baseUrl, path) {
+        const clean = (baseUrl || '').trim().replace(/\/+$/, '');
+        if (!clean) return '';
+        if (clean.endsWith('/chat/completions') && path === '/chat/completions') return clean;
+        return clean + path;
+      }
+
+      async function callExternalApi(apiMessages) {
+        const url = normalizeEndpoint(state.baseUrl, '/chat/completions');
+        if (!url) {
+          throw new Error('Base URL belum diisi. Klik tombol **Base URL** di kanan atas untuk mengatur endpoint.');
+        }
+        const headers = { 'Content-Type': 'application/json' };
+        if (state.apiKey && state.apiKey.trim()) {
+          headers['Authorization'] = 'Bearer ' + state.apiKey.trim();
+        }
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            model: state.model || 'gpt-4o-mini',
+            messages: apiMessages
+          })
+        });
+        let data = null;
+        try { data = await resp.json(); } catch {}
+        if (!resp.ok) {
+          const msg = (data && data.error && (data.error.message || JSON.stringify(data.error))) || `HTTP ${resp.status} ${resp.statusText}`;
+          throw new Error(msg);
+        }
+        const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+        if (!content) throw new Error('Respon API tidak berisi `choices[0].message.content`.');
+        return content.trim();
+      }
+
+      async function sendMessage(raw) {
+        const text = (raw !== undefined ? raw : msgInput.value).trim();
+        if (!text || isBusy) return;
+
+        state.messages.push({ role: 'user', text, time: new Date().toISOString() });
+        saveState();
+        msgInput.value = '';
+        msgInput.style.height = 'auto';
+        isBusy = true;
+        sendBtn.disabled = true;
+        render();
+
+        if (state.mode === 'local') {
+          clearTimeout(typingTimer);
+          typingTimer = setTimeout(() => {
+            const reply = localReply(text);
+            state.messages.push({ role: 'ai', source: 'local', text: reply, time: new Date().toISOString() });
+            isBusy = false;
+            sendBtn.disabled = false;
+            saveState();
+            render();
+          }, 320 + Math.floor(Math.random() * 350));
+          return;
+        }
+
+        // API mode
+        const apiMessages = [
+          { role: 'system', content: state.systemPrompt || PERSONA_PRESETS.ramah },
+          ...state.messages
+            .filter(m => !m.error)
+            .slice(-16)
+            .map(m => ({ role: m.role === 'ai' ? 'assistant' : 'user', content: m.text }))
+        ];
+
+        try {
+          const reply = await callExternalApi(apiMessages);
+          state.messages.push({ role: 'ai', source: 'api', text: reply, time: new Date().toISOString() });
+        } catch (err) {
+          state.messages.push({
+            role: 'ai',
+            error: true,
+            text: `Gagal menghubungi API: ${err.message || err}. Periksa Base URL, API key, dan apakah server mengizinkan akses HTTPS dari browser.`,
+            time: new Date().toISOString()
+          });
+        } finally {
+          isBusy = false;
+          sendBtn.disabled = false;
+          saveState();
+          render();
+        }
+      }
+
+      // ---- Settings Modal Handlers ----
+      function openSettings() {
+        draftMode = state.mode;
+        baseUrlInput.value = state.baseUrl;
+        apiKeyInput.value = state.apiKey;
+        modelInput.value = state.model;
+        systemPromptInput.value = state.systemPrompt;
+        testResultBox.classList.add('hidden');
+        updateModalModeUI();
+        settingsModal.classList.remove('hidden');
+        settingsModal.classList.add('flex');
+      }
+
+      function closeSettings() {
+        settingsModal.classList.add('hidden');
+        settingsModal.classList.remove('flex');
+      }
+
+      function showTestResult(ok, msg) {
+        testResultBox.className = ok
+          ? 'rounded-xl px-3 py-2 text-xs border bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+          : 'rounded-xl px-3 py-2 text-xs border bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300';
+        testResultBox.textContent = msg;
+        testResultBox.classList.remove('hidden');
+      }
+
+      // Event wiring
+      chatForm.addEventListener('submit', e => { e.preventDefault(); sendMessage(); });
+      msgInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+      });
+      msgInput.addEventListener('input', () => {
+        msgInput.style.height = 'auto';
+        msgInput.style.height = Math.min(msgInput.scrollHeight, 140) + 'px';
+      });
+
+      modeSwitchBtn.addEventListener('click', () => {
+        if (state.mode === 'local' && !state.baseUrl) {
+          openSettings();
+          draftMode = 'api';
+          updateModalModeUI();
+          showToast('Isi Base URL terlebih dahulu');
+          return;
+        }
+        state.mode = state.mode === 'local' ? 'api' : 'local';
+        saveState();
+        updateModeUI();
+        render();
+        showToast(state.mode === 'api' ? 'Beralih ke Mode API' : 'Beralih ke Mode Tanpa Token');
+      });
+
+      settingsBtn.addEventListener('click', openSettings);
+      closeSettingsBtn.addEventListener('click', closeSettings);
+      cancelSettingsBtn.addEventListener('click', closeSettings);
+      settingsModal.addEventListener('click', e => { if (e.target === settingsModal) closeSettings(); });
+
+      selectLocalBtn.addEventListener('click', () => { draftMode = 'local'; updateModalModeUI(); });
+      selectApiBtn.addEventListener('click', () => { draftMode = 'api'; updateModalModeUI(); });
+
+      settingsModal.querySelectorAll('[data-url-preset]').forEach(b => {
+        b.addEventListener('click', () => {
+          const p = URL_PRESETS[b.getAttribute('data-url-preset')];
+          if (p) {
+            baseUrlInput.value = p.baseUrl;
+            modelInput.value = p.model;
+            showToast('Preset diterapkan');
+          }
+        });
+      });
+
+      settingsModal.querySelectorAll('[data-persona-preset]').forEach(b => {
+        b.addEventListener('click', () => {
+          const key = b.getAttribute('data-persona-preset');
+          state.persona = key;
+          systemPromptInput.value = PERSONA_PRESETS[key] || PERSONA_PRESETS.ramah;
+        });
+      });
+
+      toggleKeyVisBtn.addEventListener('click', () => {
+        const isPwd = apiKeyInput.type === 'password';
+        apiKeyInput.type = isPwd ? 'text' : 'password';
+        toggleKeyIcon.setAttribute('data-lucide', isPwd ? 'eye-off' : 'eye');
+        if (window.lucide) lucide.createIcons();
+      });
+
+      fetchModelsBtn.addEventListener('click', async () => {
+        const url = normalizeEndpoint(baseUrlInput.value, '/models');
+        if (!url) { showTestResult(false, 'Isi Base URL terlebih dahulu.'); return; }
+        showTestResult(true, 'Mengambil daftar model...');
+        try {
+          const headers = {};
+          if (apiKeyInput.value.trim()) headers['Authorization'] = 'Bearer ' + apiKeyInput.value.trim();
+          const resp = await fetch(url, { headers });
+          const data = await resp.json();
+          if (!resp.ok) throw new Error((data && data.error && data.error.message) || `HTTP ${resp.status}`);
+          const list = (data && Array.isArray(data.data)) ? data.data.map(m => m.id).filter(Boolean) : [];
+          if (list.length === 0) { showTestResult(false, 'Berhasil terhubung, tetapi daftar model kosong.'); return; }
+          modelSuggestions.innerHTML = list.slice(0, 60).map(id => `<option value="${escapeHtml(id)}"></option>`).join('');
+          if (!modelInput.value.trim()) modelInput.value = list[0];
+          showTestResult(true, `Ditemukan ${list.length} model! Klik kolom Nama Model untuk memilih.`);
+        } catch (err) {
+          showTestResult(false, 'Gagal mengambil model: ' + (err.message || err));
+        }
+      });
+
+      testConnBtn.addEventListener('click', async () => {
+        const url = normalizeEndpoint(baseUrlInput.value, '/chat/completions');
+        if (!url) { showTestResult(false, 'Isi Base URL terlebih dahulu.'); return; }
+        showTestResult(true, 'Menguji koneksi...');
+        try {
+          const headers = { 'Content-Type': 'application/json' };
+          if (apiKeyInput.value.trim()) headers['Authorization'] = 'Bearer ' + apiKeyInput.value.trim();
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              model: modelInput.value.trim() || 'gpt-4o-mini',
+              messages: [{ role: 'user', content: 'Halo, jawab singkat: OK' }],
+              max_tokens: 16
+            })
+          });
+          const data = await resp.json();
+          if (!resp.ok) throw new Error((data && data.error && data.error.message) || `HTTP ${resp.status}`);
+          const reply = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+          showTestResult(true, `Berhasil! Balasan: "${(reply || 'OK').trim().slice(0, 60)}"`);
+        } catch (err) {
+          showTestResult(false, 'Koneksi gagal: ' + (err.message || err));
+        }
+      });
+
+      copyHermesBtn.addEventListener('click', () => {
+        const cfg = JSON.stringify({
+          provider: 'openai-compatible',
+          base_url: (baseUrlInput.value.trim() || 'http://localhost:8000/v1'),
+          model: (modelInput.value.trim() || 'LYZ-DACE-0.1'),
+          api_key: (apiKeyInput.value.trim() || 'none')
+        }, null, 2);
+        copyText(cfg);
+      });
+
+      saveSettingsBtn.addEventListener('click', () => {
+        state.mode = draftMode;
+        state.baseUrl = baseUrlInput.value.trim();
+        state.apiKey = apiKeyInput.value.trim();
+        state.model = modelInput.value.trim() || 'gpt-4o-mini';
+        state.systemPrompt = systemPromptInput.value.trim() || PERSONA_PRESETS.ramah;
+        saveState();
+        closeSettings();
+        updateModeUI();
+        render();
+        showToast('Pengaturan disimpan');
+      });
+
+      downloadBtn.addEventListener('click', () => {
+        if (!state.messages.length) { showToast('Belum ada pesan'); return; }
+        const lines = ['=== Riwayat LYZ-DACE-0.1 ===', `Mode: ${state.mode === 'api' ? 'API (' + state.baseUrl + ')' : 'Lokal Tanpa Token'}`, ''];
+        state.messages.forEach(m => {
+          const who = m.role === 'user' ? (state.userName || 'Kamu') : 'LYZ-DACE-0.1';
+          lines.push(`[${formatTime(m.time)}] ${who}: ${m.text}`);
+        });
+        const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'riwayat-lyz-dace-0.1.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Riwayat diunduh!');
+      });
+
+      themeToggle.addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        saveState();
+        applyTheme();
+      });
+
+      clearBtn.addEventListener('click', () => {
+        if (!state.messages.length) { showToast('Obrolan kosong'); return; }
+        confirmModal.classList.remove('hidden');
+        confirmModal.classList.add('flex');
+      });
+      cancelClearBtn.addEventListener('click', () => {
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+      });
+      confirmClearBtn.addEventListener('click', () => {
+        clearTimeout(typingTimer);
+        isBusy = false;
+        sendBtn.disabled = false;
+        state.messages = [];
+        saveState();
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+        render();
+        showToast('Obrolan baru dimulai');
+      });
+
+      // Init
+      applyTheme();
+      updateModeUI();
+      render();
+    })();
+  </script>
+</body>
+</html>
